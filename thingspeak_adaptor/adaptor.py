@@ -13,9 +13,9 @@ import requests
 import paho.mqtt.client as mqtt
 
 THINGSPEAK_URL = "https://api.thingspeak.com"
-MAX_RESULTS = 8000  # ThingSpeak returns at most this many entries per request
+MAX_RESULTS = 8000 
 
-
+#give permission to read the information
 def cors():
     cherrypy.response.headers["Access-Control-Allow-Origin"] = "*"
     cherrypy.response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS"
@@ -23,7 +23,7 @@ def cors():
 
 cherrypy.tools.cors = cherrypy.Tool('before_handler', cors)
 
-
+#get sensors's information from gateway
 def senml_value(payload):
     """Extract the first measurement value from a SenML document (RFC 8428)."""
     records = payload.get("e")
@@ -31,7 +31,7 @@ def senml_value(payload):
         return records[0].get("v")
     return None
 
-
+#process data request frome any nodes 
 class AdaptorWebServer(object):
     """REST interface to the stored data. Nobody else (the dashboard included)
     talks to ThingSpeak or needs to know its field numbers."""
@@ -91,7 +91,7 @@ class ThingSpeakAdaptor:
 
         # One outgoing buffer per channel.
         self.buffers = {channel["name"]: {} for channel in self.channels}
-
+    #read the needed information
     def load_settings(self, filepath):
         try:
             with open(filepath, 'r') as f:
@@ -111,7 +111,7 @@ class ThingSpeakAdaptor:
             channel["read_key"] = os.environ.get(f"THINGSPEAK_CH{number}_READ_KEY") or channel.get("read_key", "")
             if not channel["api_key"]:
                 print(f"[{channel['name']}] no write key set, this channel is not logged.")
-
+    #find broker
     def discover_and_register(self):
         print(f"Contacting registry at {self.registry_url}...")
         while True:
@@ -133,7 +133,7 @@ class ThingSpeakAdaptor:
                 print("Adaptor registered in catalog (MQTT + REST).")
         except Exception as e:
             print(f"Registration failed: {e}")
-
+    #I am live
     def heartbeat_worker(self):
         while True:
             time.sleep(50)
@@ -144,7 +144,7 @@ class ThingSpeakAdaptor:
                     requests.post(f"{self.registry_url}/servicesList", json=self.service_info, timeout=5)
             except Exception:
                 pass
-
+    #subscribe for all
     def on_connect(self, client, userdata, flags, rc):
         if rc == 0:
             print("Adaptor connected to MQTT broker.")
@@ -244,7 +244,7 @@ class ThingSpeakAdaptor:
             if index == 0:
                 samples.append({"t": created_at, "zones": {z: dict(v) for z, v in state.items()}})
         return samples[-results:]
-
+    #start all function
     def start(self):
         self.discover_and_register()
         threading.Thread(target=self.heartbeat_worker, daemon=True).start()
